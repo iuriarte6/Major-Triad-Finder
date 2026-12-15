@@ -1,0 +1,6 @@
+# macOS folder settings
+.DS_Store
+# built app files from PyInstaller (big, and can be rebuilt)
+build/
+dist/
+__pycache__/

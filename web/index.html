@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Major triad finder</title>
+<meta name="claude:search" content="A phone-friendly major triad finder for musicians. Tap one of twelve root notes to see its major chord spelled root, third and fifth in a colored box, see the three notes light up on a two-octave piano keyboard, and hear the chord played. Dark piano-style page with a different color for each root note; a music theory chord chart and keyboard helper.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14161c;--panel:#1e2129;--ink:#f3f4f7;--dim:#a4a9b6;--c:#e74c3c;--on:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:4px 0 6px;font-weight:800}
+p.sub{margin:0 0 18px;color:var(--dim)}
+#box{background:var(--c);color:var(--on);border-radius:18px;padding:18px 20px;transition:background .25s}
+#name{font-size:clamp(26px,6vw,38px);font-weight:800;line-height:1.1}
+#notes{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+#notes span{background:rgba(0,0,0,.18);border-radius:12px;padding:6px 14px;font-size:20px;font-weight:600}
+#notes small{display:block;font-size:12px;font-weight:400;opacity:.85}
+#roots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:18px 0}
+@media(min-width:620px){#roots{grid-template-columns:repeat(12,minmax(0,1fr))}}
+#roots button{min-height:48px;border:2px solid transparent;border-radius:12px;background:var(--panel);color:var(--ink);font:600 17px Outfit,system-ui,sans-serif;cursor:pointer;position:relative}
+#roots button::after{content:"";position:absolute;left:25%;right:25%;bottom:6px;height:4px;border-radius:2px;background:var(--k)}
+#roots button[aria-pressed=true]{background:var(--k);color:var(--t)}
+#roots button[aria-pressed=true]::after{display:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#kb{position:relative;height:clamp(130px,34vw,190px);background:#000;border-radius:12px;padding:6px;user-select:none}
+#kb .in{position:relative;height:100%}
+.w,.b{position:absolute;top:0;border:0;padding:0;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;font:600 12px Outfit,system-ui,sans-serif}
+.w{height:100%;background:#fafafa;border-right:1px solid #bbb;border-radius:0 0 6px 6px;color:#333;padding-bottom:8px}
+.b{height:62%;background:#222;border-radius:0 0 5px 5px;z-index:2;color:#fff;padding-bottom:6px;font-size:10px}
+.w.on,.b.on{background:var(--c);color:var(--on)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;color:var(--dim);font-size:14px;flex-wrap:wrap}
+#snd{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #3a3f4b;background:var(--panel);color:var(--ink);font:600 15px Outfit,system-ui,sans-serif;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#box{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Major triad finder</h1>
+<p class="sub">Tap a root note to see, hear and find its major chord.</p>
+<section id="box" aria-live="polite"><div id="name">C major</div><div id="notes"></div></section>
+<nav id="roots" aria-label="Root note"></nav>
+<div id="kb"><div class="in" id="keys"></div></div>
+<div class="row"><span>Major triad = root, +4 semitones (3rd), +7 semitones (5th). Tap any key to hear one note.</span><button id="snd" aria-pressed="true">Sound on</button></div>
+</main>
+<script>
+{
+const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const COL=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#1abc9c','#3498db','#2c3e50','#9b59b6','#e84393','#16a085','#d35400','#7f8c8d'];
+const BLACK=[1,3,6,8,10];
+const txt=h=>{const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>150?'#14161c':'#fff'};
+const $=id=>document.getElementById(id);
+let cur=0,sound=true,ctx=null;
+
+$('roots').innerHTML=N.map((n,i)=>`<button data-i="${i}" style="--k:${COL[i]};--t:${txt(COL[i])}" aria-pressed="false">${n}</button>`).join('');
+
+const keys=[];let wi=0;
+for(let k=0;k<24;k++){const black=BLACK.includes(k%12);keys.push({k,black,wi:black?wi:wi++});}
+const W=100/14;
+$('keys').innerHTML=keys.map(o=>o.black
+ ?`<button class="b" data-k="${o.k}" aria-label="${N[o.k%12]}" style="left:${o.wi*W-W*0.32}%;width:${W*0.64}%"></button>`
+ :`<button class="w" data-k="${o.k}" aria-label="${N[o.k%12]}" style="left:${o.wi*W}%;width:${W}%"></button>`).join('');
+
+function freq(k){return 261.63*2**(k/12)}
+function play(ks){
+ if(!sound)return;
+ try{
+  ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+  if(ctx.state==='suspended')ctx.resume();
+  const t=ctx.currentTime;
+  ks.forEach((k,j)=>{
+   const o=ctx.createOscillator(),g=ctx.createGain();
+   o.type='triangle';o.frequency.value=freq(k);
+   const s=t+j*0.06;
+   g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(0.22/ks.length+0.05,s+0.02);
+   g.gain.exponentialRampToValueAtTime(0.001,s+1.6);
+   o.connect(g).connect(ctx.destination);o.start(s);o.stop(s+1.7);
+  });
+ }catch(e){}
+}
+
+function show(r,withSound){
+ cur=r;const ch=[r,r+4,r+7],c=COL[r],on=txt(c);
+ document.documentElement.style.setProperty('--c',c);
+ document.documentElement.style.setProperty('--on',on);
+ $('name').textContent=N[r]+' major';
+ const lab=['root','3rd','5th'];
+ $('notes').innerHTML=ch.map((k,i)=>`<span>${N[k%12]}<small>${lab[i]}</small></span>`).join('');
+ document.querySelectorAll('#roots button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i==r));
+ document.querySelectorAll('#keys button').forEach(b=>{
+  const k=+b.dataset.k,hit=ch.includes(k);
+  b.classList.toggle('on',hit);b.textContent=hit?N[k%12]:'';
+ });
+ if(withSound)play(ch);
+}
+
+$('roots').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i,true)});
+$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b)play([+b.dataset.k])});
+$('snd').addEventListener('click',()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',sound)});
+show(0,false);
+}
+</script>
+</body>
+</html>
