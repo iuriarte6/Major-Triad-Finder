@@ -13,7 +13,7 @@ For example, C major is C - E - G.
 | `triads.py` | Triad finder that runs in the terminal. Type a root note (like `C`, `F#` or `Bb`) and it prints the chord. |
 | `triads_app.py` | Desktop app (tkinter) with 12 colored root buttons and a two-octave keyboard that lights up the chord. |
 | `Triad Finder.spec` | Settings PyInstaller used to turn `triads_app.py` into a Mac app. |
-| `web/index.html` | Web version that works on phones: colored chord box, keyboard, and it plays the chord. |
+| `web/index.html` | Web version that works on phones: colored chord box, keyboard, I / II / III inversion buttons, and it plays the chord. |
 
 ## How to run it
 
